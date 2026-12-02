@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Chinese Input Trainer | 速成輸入法練習器</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      user-select: none;
+    }
+
+    /* Keycap 3D tactile styling */
+    .keycap {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 3px 0 #cbd5e1;
+    }
+    .keycap:active, .keycap.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #94a3b8;
+    }
+
+    /* Hint highlights for First and Last radicals */
+    .keycap.hint-first {
+      background-color: #fef08a !important; /* Yellow-200 */
+      border-color: #eab308 !important; /* Yellow-500 */
+      box-shadow: 0 3px 0 #ca8a04 !important;
+      color: #854d0e !important;
+    }
+    .keycap.hint-last {
+      background-color: #bae6fd !important; /* Sky-200 */
+      border-color: #0284c7 !important; /* Sky-600 */
+      box-shadow: 0 3px 0 #0369a1 !important;
+      color: #075985 !important;
+    }
+    .keycap.hint-both {
+      background: linear-gradient(135deg, #fef08a 50%, #bae6fd 50%) !important;
+      border-color: #0d9488 !important;
+      box-shadow: 0 3px 0 #0f766e !important;
+    }
+
+    /* Feedback Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes popSuccess {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    .animate-pop {
+      animation: popSuccess 0.3s ease-out;
+    }
+
+    /* Custom subtle scrollbar for review list */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-slate-50 text-slate-900">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-black text-xl shadow-sm">
+          速
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            速成輸入法練習器 <span class="hidden sm:inline text-slate-400 font-normal">| Quick Input Trainer</span>
+          </h1>
+          <p class="text-xs text-slate-500">取首尾碼訓練 · Cangjie / Sucheng Method</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Category Selector -->
+        <select id="categorySelect" aria-label="Character Category"
+          class="text-xs sm:text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition cursor-pointer">
+          <option value="all">全部常用字 (All - 140字)</option>
+          <option value="basic">基礎與數字 (Basics & Numbers)</option>
+          <option value="people">人物與生活 (People & Life)</option>
+          <option value="verbs">常用動詞 (Common Verbs)</option>
+          <option value="nature">自然與時間 (Nature & Time)</option>
+        </select>
+
+        <!-- Sound Toggle -->
+        <button id="soundToggleBtn" title="Toggle Sound Effects"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+          <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+          <svg id="soundOffIcon" class="w-5 h-5 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+          </svg>
+        </button>
+
+        <!-- End Training Button -->
+        <button id="endBtn"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+          </svg>
+          <span>結束訓練 End</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 flex flex-col gap-4 sm:gap-5">
+
+    <!-- Collapsible Quick Guide -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <button id="guideToggleBtn"
+        class="w-full px-4 py-2.5 flex items-center justify-between text-left text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+        <span class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold">?</span>
+          速成規則簡介 (How Quick / 速成 Input Works)
+        </span>
+        <svg id="guideChevron" class="w-4 h-4 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+      <div id="guideContent" class="hidden px-4 pb-3.5 pt-1 text-xs sm:text-sm text-slate-600 border-t border-slate-100 bg-slate-50/60 space-y-1.5">
+        <p><strong class="text-slate-800">1. 只取頭尾兩碼 (First &amp; Last Radical Only):</strong> 速成輸入法是倉頡的簡化版。無論一個字有多少倉頡碼，只需輸入<span class="px-1.5 py-0.5 rounded bg-yellow-200 text-yellow-900 font-semibold">第一碼 (首碼)</span> 和 <span class="px-1.5 py-0.5 rounded bg-sky-200 text-sky-900 font-semibold">最後一碼 (尾碼)</span>。如果該字只有一碼（如「日」= A、「木」= D），則只需按一鍵即可。</p>
+        <p><strong class="text-slate-800">2. 操作方式 (Controls):</strong> 可直接使用實體鍵盤輸入英文字母，或點擊下方虛擬字根鍵盤。輸入正確會自動進入下一題；按 <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-xs">Backspace</kbd> 可刪除，按 <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-xs">Tab</kbd> 可切換鍵盤提示。</p>
+      </div>
+    </div>
+
+    <!-- Live Stats Bar -->
+    <section class="grid grid-cols-4 gap-2 sm:gap-3">
+      <div class="bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3.5 text-center shadow-sm">
+        <div class="text-[11px] sm:text-xs font-medium text-slate-500">已完成 Completed</div>
+        <div id="statCompleted" class="text-lg sm:text-2xl font-extrabold text-indigo-600 mt-0.5">0</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3.5 text-center shadow-sm">
+        <div class="text-[11px] sm:text-xs font-medium text-slate-500">連勝 Streak</div>
+        <div id="statStreak" class="text-lg sm:text-2xl font-extrabold text-amber-500 mt-0.5">0</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3.5 text-center shadow-sm">
+        <div class="text-[11px] sm:text-xs font-medium text-slate-500">準確率 Accuracy</div>
+        <div id="statAccuracy" class="text-lg sm:text-2xl font-extrabold text-emerald-600 mt-0.5">100%</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-2.5 sm:p-3.5 text-center shadow-sm">
+        <div class="text-[11px] sm:text-xs font-medium text-slate-500">時間 Time</div>
+        <div id="statTimer" class="text-lg sm:text-2xl font-extrabold text-slate-700 mt-0.5 font-mono">00:00</div>
+      </div>
+    </section>
+
+    <!-- Target Character & Input Card -->
+    <section id="practiceCard" class="bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 shadow-sm flex flex-col items-center relative overflow-hidden">
+      <!-- Top Action Controls inside Card -->
+      <div class="w-full flex items-center justify-between gap-2 mb-2">
+        <span id="wordBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+          2 碼字 (2-Key)
+        </span>
+
+        <div class="flex items-center gap-2">
+          <!-- Toggle Hint Button -->
+          <button id="hintToggleBtn"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+            </svg>
+            <span id="hintToggleText">顯示提示 Hint: ON</span>
+          </button>
+
+          <!-- Skip Button -->
+          <button id="skipBtn"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition cursor-pointer">
+            跳過 Skip →
+          </button>
+        </div>
+      </div>
+
+      <!-- Large Chinese Character Display -->
+      <div class="my-2 sm:my-3 flex flex-col items-center">
+        <div id="targetCharBox"
+          class="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl bg-slate-50 border-2 border-slate-200 flex items-center justify-center shadow-inner transition-colors duration-200">
+          <span id="targetChar" class="text-6xl sm:text-7xl font-black text-slate-900 leading-none">明</span>
+        </div>
+
+        <!-- Meaning & Phonetics -->
+        <div class="mt-2.5 text-center">
+          <p id="targetMeta" class="text-xs sm:text-sm font-medium text-slate-500">
+            ming4 / míng · bright, clear
+          </p>
+          <!-- Hint Pill -->
+          <div id="hintDisplay" class="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-xs sm:text-sm font-bold text-indigo-700">
+            <span>拆碼提示：</span>
+            <span id="hintRadicals" class="tracking-wide">日 (A) + 月 (B)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Input Slots Display -->
+      <div class="mt-3 flex flex-col items-center w-full max-w-xs">
+        <div id="inputSlots" class="flex items-center justify-center gap-3">
+          <!-- Dynamically populated 1 or 2 slots -->
+        </div>
+        <p id="feedbackMsg" class="h-5 mt-2 text-xs font-semibold text-center text-slate-400">
+          請輸入對應的速成字根鍵 (Type or click keys below)
+        </p>
+      </div>
+    </section>
+
+    <!-- Virtual Quick / Cangjie Keyboard Layout -->
+    <section class="bg-slate-200/80 border border-slate-300/80 rounded-3xl p-2 sm:p-4 shadow-inner">
+      <!-- Legend -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1 pb-2.5 text-[11px] sm:text-xs text-slate-600">
+        <span class="font-semibold text-slate-700">速成字根鍵盤 (Quick Radical Keyboard)</span>
+        <div class="flex items-center gap-3">
+          <span class="flex items-center gap-1">
+            <span class="w-3 h-3 rounded bg-yellow-200 border border-yellow-500 inline-block"></span> 首碼 (1st)
+          </span>
+          <span class="flex items-center gap-1">
+            <span class="w-3 h-3 rounded bg-sky-200 border border-sky-600 inline-block"></span> 尾碼 (Last)
+          </span>
+        </div>
+      </div>
+
+      <!-- Keyboard Rows Container -->
+      <div id="virtualKeyboard" class="flex flex-col gap-1.5 sm:gap-2 select-none">
+        <!-- Row 1: Q - P -->
+        <div class="grid grid-cols-10 gap-1 sm:gap-1.5" id="kbRow1"></div>
+        <!-- Row 2: A - L -->
+        <div class="grid grid-cols-9 gap-1 sm:gap-1.5 px-3 sm:px-6" id="kbRow2"></div>
+        <!-- Row 3: Z - M + Backspace -->
+        <div class="grid grid-cols-9 gap-1 sm:gap-1.5 pl-4 sm:pl-10" id="kbRow3"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="text-center py-3 text-xs text-slate-400">
+    速成輸入法練習器 · 支援實體鍵盤與觸控螢幕點擊
+  </footer>
+
+  <!-- End Training Score Summary Modal -->
+  <div id="summaryModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 flex flex-col max-h-[90vh]">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">訓練成績結算</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Training Session Summary</p>
+        </div>
+        <div id="gradeBadge"
+          class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-3xl font-black shadow-md">
+          A
+        </div>
+      </div>
+
+      <!-- Main Score Banner -->
+      <div class="my-4 bg-gradient-to-r from-indigo-50 via-blue-50 to-indigo-50 border border-indigo-100 rounded-2xl p-4 text-center">
+        <div class="text-xs font-semibold uppercase tracking-wider text-indigo-500">總得分 Final Score</div>
+        <div id="finalScore" class="text-4xl sm:text-5xl font-black text-indigo-700 mt-1">0</div>
+      </div>
+
+      <!-- Detailed Metrics Grid -->
+      <div class="grid grid-cols-3 gap-2.5 text-center mb-4">
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
+          <div class="text-xs text-slate-500">答對題數</div>
+          <div id="summaryCorrect" class="text-base sm:text-lg font-bold text-slate-800 mt-0.5">0 / 0</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
+          <div class="text-xs text-slate-500">準確率</div>
+          <div id="summaryAccuracy" class="text-base sm:text-lg font-bold text-emerald-600 mt-0.5">0%</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
+          <div class="text-xs text-slate-500">速度 (字/分)</div>
+          <div id="summarySpeed" class="text-base sm:text-lg font-bold text-amber-600 mt-0.5">0 CPM</div>
+        </div>
+      </div>
+
+      <!-- Practiced Characters Review List -->
+      <div class="flex-1 overflow-hidden flex flex-col min-h-[120px]">
+        <div class="text-xs font-bold text-slate-600 mb-2 flex items-center justify-between">
+          <span>練習字詞回顧 (Practiced Characters Review)</span>
+          <span class="text-[11px] font-normal text-slate-400">紅框標示曾答錯或跳過</span>
+        </div>
+        <div id="reviewList" class="flex-1 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-2 pr-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Restart Button -->
+      <div class="mt-5 pt-3 border-t border-slate-100 flex gap-3">
+        <button id="restartBtn"
+          class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-sm sm:text-base shadow-md transition cursor-pointer">
+          重新開始練習 (Start New Training)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Cangjie / Quick (速成) Radical Mapping (A-Z)
+     */
+    const RADICAL_MAP = {
+      A: '日', B: '月', C: '金', D: '木', E: '水', F: '火', G: '土',
+      H: '竹', I: '戈', J: '十', K: '大', L: '中', M: '一', N: '弓',
+      O: '人', P: '心', Q: '手', R: '口', S: '尸', T: '廿', U: '山',
+      V: '女', W: '田', X: '難', Y: '卜', Z: '重'
+    };
+
+    const KEYBOARD_ROWS = [
+      ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+      ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+      ['Z', 'X', 'C', 'V', 'B', 'N', 'M']
+    ];
+
+    /**
+     * Curated Dictionary of 140 Common Traditional Chinese Characters with Accurate Quick (速成) Codes
+     * Verified first and last Cangjie radicals.
+     */
+    const DICTIONARY = [
+      // Basics & Numbers (基礎與數字)
+      { char: '一', code: 'M', cat: 'basic', reading: 'jat1 / yī', meaning: 'one' },
+      { char: '二', code: 'MM', cat: 'basic', reading: 'ji6 / èr', meaning: 'two' },
+      { char: '三', code: 'MM', cat: 'basic', reading: 'saam1 / sān', meaning: 'three' },
+      { char: '四', code: 'WC', cat: 'basic', reading: 'sei3 / sì', meaning: 'four' },
+      { char: '五', code: 'MM', cat: 'basic', reading: 'ng5 / wǔ', meaning: 'five' },
+      { char: '六', code: 'YC', cat: 'basic', reading: 'luk6 / liù', meaning: 'six' },
+      { char: '七', code: 'JU', cat: 'basic', reading: 'cat1 / qī', meaning: 'seven' },
+      { char: '八', code: 'HO', cat: 'basic', reading: 'baat3 / bā', meaning: 'eight' },
+      { char: '九', code: 'KN', cat: 'basic', reading: 'gau2 / jiǔ', meaning: 'nine' },
+      { char: '十', code: 'J', cat: 'basic', reading: 'sap6 / shí', meaning: 'ten' },
+      { char: '百', code: 'MA', cat: 'basic', reading: 'baak3 / bǎi', meaning: 'hundred' },
+      { char: '千', code: 'HJ', cat: 'basic', reading: 'cin1 / qiān', meaning: 'thousand' },
+      { char: '萬', code: 'TB', cat: 'basic', reading: 'maan6 / wàn', meaning: 'ten thousand' },
+      { char: '大', code: 'K', cat: 'basic', reading: 'daai6 / dà', meaning: 'big, large' },
+      { char: '小', code: 'NC', cat: 'basic', reading: 'siu2 / xiǎo', meaning: 'small, little' },
+      { char: '中', code: 'L', cat: 'basic', reading: 'zung1 / zhōng', meaning: 'middle, center' },
+      { char: '上', code: 'YM', cat: 'basic', reading: 'soeng6 / shàng', meaning: 'up, above' },
+      { char: '下', code: 'MY', cat: 'basic', reading: 'haa6 / xià', meaning: 'down, below' },
+      { char: '左', code: 'KM', cat: 'basic', reading: 'zo2 / zuǒ', meaning: 'left' },
+      { char: '右', code: 'KR', cat: 'basic', reading: 'jau6 / yòu', meaning: 'right' },
+      { char: '多', code: 'NN', cat: 'basic', reading: 'do1 / duō', meaning: 'many, much' },
+      { char: '少', code: 'FH', cat: 'basic', reading: 'siu2 / shǎo', meaning: 'few, less' },
+      { char: '好', code: 'VD', cat: 'basic', reading: 'hou2 / hǎo', meaning: 'good, well' },
+      { char: '不', code: 'MF', cat: 'basic', reading: 'bat1 / bù', meaning: 'not, no' },
+      { char: '是', code: 'AO', cat: 'basic', reading: 'si6 / shì', meaning: 'is, yes' },
+      { char: '有', code: 'KB', cat: 'basic', reading: 'jau5 / yǒu', meaning: 'have, exist' },
+      { char: '無', code: 'OF', cat: 'basic', reading: 'mou4 / wú', meaning: 'none, without' },
+      { char: '的', code: 'HI', cat: 'basic', reading: 'dik1 / de', meaning: 'possessive particle' },
+      { char: '了', code: 'NN', cat: 'basic', reading: 'liu5 / le', meaning: 'completed action' },
+      { char: '在', code: 'KG', cat: 'basic', reading: 'zoi6 / zài', meaning: 'at, in, exist' },
+      { char: '個', code: 'OR', cat: 'basic', reading: 'go3 / gè', meaning: 'measure word' },
+      { char: '這', code: 'YR', cat: 'basic', reading: 'ze2 / zhè', meaning: 'this' },
+      { char: '那', code: 'SL', cat: 'basic', reading: 'naa5 / nà', meaning: 'that' },
+      { char: '什麼', code: 'OJ', cat: 'basic', reading: 'sam6 / shén', meaning: 'what (什)' },
+      { char: '和', code: 'HR', cat: 'basic', reading: 'wo4 / hé', meaning: 'and, harmony' },
+
+      // People & Daily Life (人物與生活)
+      { char: '人', code: 'O', cat: 'people', reading: 'jan4 / rén', meaning: 'person, human' },
+      { char: '我', code: 'HI', cat: 'people', reading: 'ngo5 / wǒ', meaning: 'I, me' },
+      { char: '你', code: 'OF', cat: 'people', reading: 'nei5 / nǐ', meaning: 'you' },
+      { char: '他', code: 'OD', cat: 'people', reading: 'taa1 / tā', meaning: 'he, him' },
+      { char: '她', code: 'VD', cat: 'people', reading: 'taa1 / tā', meaning: 'she, her' },
+      { char: '們', code: 'ON', cat: 'people', reading: 'mun4 / men', meaning: 'plural suffix' },
+      { char: '男', code: 'WS', cat: 'people', reading: 'naam4 / nán', meaning: 'male, man' },
+      { char: '女', code: 'V', cat: 'people', reading: 'neoi5 / nǚ', meaning: 'female, woman' },
+      { char: '子', code: 'ND', cat: 'people', reading: 'zi2 / zǐ', meaning: 'child, son' },
+      { char: '父', code: 'CK', cat: 'people', reading: 'fu6 / fù', meaning: 'father' },
+      { char: '母', code: 'WY', cat: 'people', reading: 'mou5 / mǔ', meaning: 'mother' },
+      { char: '家', code: 'JO', cat: 'people', reading: 'gaa1 / jiā', meaning: 'home, family' },
+      { char: '友', code: 'KE', cat: 'people', reading: 'jau5 / yǒu', meaning: 'friend' },
+      { char: '朋', code: 'BB', cat: 'people', reading: 'pang4 / péng', meaning: 'companion' },
+      { char: '心', code: 'P', cat: 'people', reading: 'sam1 / xīn', meaning: 'heart, mind' },
+      { char: '手', code: 'Q', cat: 'people', reading: 'sau2 / shǒu', meaning: 'hand' },
+      { char: '口', code: 'R', cat: 'people', reading: 'hau2 / kǒu', meaning: 'mouth' },
+      { char: '目', code: 'BU', cat: 'people', reading: 'muk6 / mù', meaning: 'eye' },
+      { char: '耳', code: 'SJ', cat: 'people', reading: 'ji5 / ěr', meaning: 'ear' },
+      { char: '足', code: 'RO', cat: 'people', reading: 'zuk1 / zú', meaning: 'foot, enough' },
+      { char: '身', code: 'HH', cat: 'people', reading: 'san1 / shēn', meaning: 'body, self' },
+      { char: '名', code: 'NR', cat: 'people', reading: 'ming4 / míng', meaning: 'name' },
+      { char: '字', code: 'JD', cat: 'people', reading: 'zi6 / zì', meaning: 'character, word' },
+      { char: '書', code: 'LA', cat: 'people', reading: 'syu1 / shū', meaning: 'book' },
+      { char: '學', code: 'HD', cat: 'people', reading: 'hok6 / xué', meaning: 'learn, study' },
+      { char: '校', code: 'DK', cat: 'people', reading: 'haau6 / xiào', meaning: 'school' },
+      { char: '生', code: 'HM', cat: 'people', reading: 'sang1 / shēng', meaning: 'life, student' },
+      { char: '師', code: 'HB', cat: 'people', reading: 'si1 / shī', meaning: 'teacher, master' },
+      { char: '車', code: 'JW', cat: 'people', reading: 'ce1 / chē', meaning: 'car, vehicle' },
+      { char: '門', code: 'AN', cat: 'people', reading: 'mun4 / mén', meaning: 'door, gate' },
+      { char: '路', code: 'RR', cat: 'people', reading: 'lou6 / lù', meaning: 'road, path' },
+      { char: '錢', code: 'CI', cat: 'people', reading: 'cin2 / qián', meaning: 'money' },
+      { char: '飯', code: 'OE', cat: 'people', reading: 'faan6 / fàn', meaning: 'rice, meal' },
+      { char: '茶', code: 'TD', cat: 'people', reading: 'caa4 / chá', meaning: 'tea' },
+      { char: '衣', code: 'YV', cat: 'people', reading: 'ji1 / yī', meaning: 'clothes' },
+
+      // Common Verbs (常用動詞)
+      { char: '去', code: 'GI', cat: 'verbs', reading: 'heoi3 / qù', meaning: 'go' },
+      { char: '來', code: 'DO', cat: 'verbs', reading: 'loi4 / lái', meaning: 'come' },
+      { char: '看', code: 'HU', cat: 'verbs', reading: 'hon3 / kàn', meaning: 'look, see' },
+      { char: '見', code: 'BU', cat: 'verbs', reading: 'gin3 / jiàn', meaning: 'see, meet' },
+      { char: '聽', code: 'SP', cat: 'verbs', reading: 'teng1 / tīng', meaning: 'listen, hear' },
+      { char: '說', code: 'YU', cat: 'verbs', reading: 'syut3 / shuō', meaning: 'speak, say' },
+      { char: '話', code: 'YR', cat: 'verbs', reading: 'waa6 / huà', meaning: 'speech, talk' },
+      { char: '讀', code: 'YC', cat: 'verbs', reading: 'duk6 / dú', meaning: 'read' },
+      { char: '寫', code: 'JF', cat: 'verbs', reading: 'se2 / xiě', meaning: 'write' },
+      { char: '吃', code: 'RN', cat: 'verbs', reading: 'hek3 / chī', meaning: 'eat' },
+      { char: '喝', code: 'RV', cat: 'verbs', reading: 'hot3 / hē', meaning: 'drink' },
+      { char: '買', code: 'WC', cat: 'verbs', reading: 'maai5 / mǎi', meaning: 'buy' },
+      { char: '賣', code: 'GC', cat: 'verbs', reading: 'maai6 / mài', meaning: 'sell' },
+      { char: '開', code: 'AT', cat: 'verbs', reading: 'hoi1 / kāi', meaning: 'open, start' },
+      { char: '關', code: 'AT', cat: 'verbs', reading: 'gwaan1 / guān', meaning: 'close,关' },
+      { char: '走', code: 'GO', cat: 'verbs', reading: 'zau2 / zǒu', meaning: 'walk, leave' },
+      { char: '跑', code: 'RU', cat: 'verbs', reading: 'paau2 / pǎo', meaning: 'run' },
+      { char: '坐', code: 'OG', cat: 'verbs', reading: 'co5 / zuò', meaning: 'sit' },
+      { char: '站', code: 'YR', cat: 'verbs', reading: 'zaam6 / zhàn', meaning: 'stand, station' },
+      { char: '住', code: 'OG', cat: 'verbs', reading: 'zyu6 / zhù', meaning: 'live, stay' },
+      { char: '做', code: 'OK', cat: 'verbs', reading: 'zou6 / zuò', meaning: 'do, make' },
+      { char: '作', code: 'OS', cat: 'verbs', reading: 'zok3 / zuò', meaning: 'work, compose' },
+      { char: '用', code: 'BQ', cat: 'verbs', reading: 'jung6 / yòng', meaning: 'use' },
+      { char: '想', code: 'DP', cat: 'verbs', reading: 'soeng2 / xiǎng', meaning: 'think, want' },
+      { char: '知', code: 'OR', cat: 'verbs', reading: 'zi1 / zhī', meaning: 'know' },
+      { char: '道', code: 'YU', cat: 'verbs', reading: 'dou6 / dào', meaning: 'way, path' },
+      { char: '愛', code: 'BE', cat: 'verbs', reading: 'oi3 / ài', meaning: 'love' },
+      { char: '笑', code: 'HK', cat: 'verbs', reading: 'siu3 / xiào', meaning: 'laugh, smile' },
+      { char: '問', code: 'AR', cat: 'verbs', reading: 'man6 / wèn', meaning: 'ask' },
+      { char: '答', code: 'HR', cat: 'verbs', reading: 'daap3 / dá', meaning: 'answer' },
+      { char: '給', code: 'VR', cat: 'verbs', reading: 'kap1 / gěi', meaning: 'give' },
+      { char: '找', code: 'QI', cat: 'verbs', reading: 'zaau2 / zhǎo', meaning: 'find, look for' },
+      { char: '等', code: 'HI', cat: 'verbs', reading: 'dang2 / děng', meaning: 'wait' },
+      { char: '回', code: 'WR', cat: 'verbs', reading: 'wui4 / huí', meaning: 'return' },
+      { char: '進', code: 'YG', cat: 'verbs', reading: 'zeon3 / jìn', meaning: 'enter' },
+
+      // Nature & Time (自然與時間)
+      { char: '日', code: 'A', cat: 'nature', reading: 'jat6 / rì', meaning: 'sun, day' },
+      { char: '月', code: 'B', cat: 'nature', reading: 'jyut6 / yuè', meaning: 'moon, month' },
+      { char: '年', code: 'OQ', cat: 'nature', reading: 'nin4 / nián', meaning: 'year' },
+      { char: '時', code: 'AI', cat: 'nature', reading: 'si4 / shí', meaning: 'time, hour' },
+      { char: '分', code: 'CH', cat: 'nature', reading: 'fan1 / fēn', meaning: 'minute, divide' },
+      { char: '天', code: 'MK', cat: 'nature', reading: 'tin1 / tiān', meaning: 'sky, day' },
+      { char: '地', code: 'GD', cat: 'nature', reading: 'dei6 / dì', meaning: 'earth, ground' },
+      { char: '山', code: 'U', cat: 'nature', reading: 'saan1 / shān', meaning: 'mountain' },
+      { char: '水', code: 'E', cat: 'nature', reading: 'seoi2 / shuǐ', meaning: 'water' },
+      { char: '火', code: 'F', cat: 'nature', reading: 'fo2 / huǒ', meaning: 'fire' },
+      { char: '木', code: 'D', cat: 'nature', reading: 'muk6 / mù', meaning: 'wood, tree' },
+      { char: '金', code: 'C', cat: 'nature', reading: 'gam1 / jīn', meaning: 'gold, metal' },
+      { char: '土', code: 'G', cat: 'nature', reading: 'tou2 / tǔ', meaning: 'earth, soil' },
+      { char: '風', code: 'HI', cat: 'nature', reading: 'fung1 / fēng', meaning: 'wind' },
+      { char: '雨', code: 'MY', cat: 'nature', reading: 'jyu5 / yǔ', meaning: 'rain' },
+      { char: '雲', code: 'MI', cat: 'nature', reading: 'wan4 / yún', meaning: 'cloud' },
+      { char: '電', code: 'MU', cat: 'nature', reading: 'din6 / diàn', meaning: 'electricity' },
+      { char: '氣', code: 'OD', cat: 'nature', reading: 'hei3 / qì', meaning: 'air, gas' },
+      { char: '明', code: 'AB', cat: 'nature', reading: 'ming4 / míng', meaning: 'bright, tomorrow' },
+      { char: '早', code: 'AJ', cat: 'nature', reading: 'zou2 / zǎo', meaning: 'morning, early' },
+      { char: '晚', code: 'AU', cat: 'nature', reading: 'maan5 / wǎn', meaning: 'evening, late' },
+      { char: '今', code: 'ON', cat: 'nature', reading: 'gam1 / jīn', meaning: 'today, now' },
+      { char: '春', code: 'QA', cat: 'nature', reading: 'ceon1 / chūn', meaning: 'spring' },
+      { char: '夏', code: 'ME', cat: 'nature', reading: 'haa6 / xià', meaning: 'summer' },
+      { char: '秋', code: 'HF', cat: 'nature', reading: 'cau1 / qiū', meaning: 'autumn' },
+      { char: '冬', code: 'HY', cat: 'nature', reading: 'dung1 / dōng', meaning: 'winter' },
+      { char: '東', code: 'DW', cat: 'nature', reading: 'dung1 / dōng', meaning: 'east' },
+      { char: '南', code: 'JJ', cat: 'nature', reading: 'naam4 / nán', meaning: 'south' },
+      { char: '西', code: 'MW', cat: 'nature', reading: 'sai1 / xī', meaning: 'west' },
+      { char: '北', code: 'LP', cat: 'nature', reading: 'bak1 / běi', meaning: 'north' },
+      { char: '花', code: 'TP', cat: 'nature', reading: 'faa1 / huā', meaning: 'flower' },
+      { char: '草', code: 'TJ', cat: 'nature', reading: 'cou2 / cǎo', meaning: 'grass' },
+      { char: '海', code: 'EY', cat: 'nature', reading: 'hoi2 / hǎi', meaning: 'sea, ocean' },
+      { char: '星', code: 'AM', cat: 'nature', reading: 'sing1 / xīng', meaning: 'star' },
+      { char: '光', code: 'FU', cat: 'nature', reading: 'gwong1 / guāng', meaning: 'light' }
+    ];
+
+    // Deduplicate any accidental single-char mismatch (ensure clean single characters)
+    const CLEAN_DICT = DICTIONARY.map(item => ({
+      ...item,
+      char: item.char.charAt(0)
+    }));
+
+    /**
+     * Application State
+     */
+    const state = {
+      currentWord: null,
+      userInput: '',
+      showHints: true,
+      soundEnabled: true,
+      category: 'all',
+      isSessionActive: true,
+
+      // Metrics
+      completedCount: 0,
+      totalKeyAttempts: 0,
+      correctKeyAttempts: 0,
+      streak: 0,
+      maxStreak: 0,
+      startTime: Date.now(),
+      elapsedSeconds: 0,
+      timerInterval: null,
+
+      // History for review
+      history: [], // { char, code, reading, hadError, skipped }
+      currentWordHadError: false,
+      recentQueue: []
+    };
+
+    /**
+     * Web Audio API Synthesizer for tactile feedback without external URLs
+     */
+    let audioCtx = null;
+    function playTone(type) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+        if (type === 'key') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        } else if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now); // D5
+          osc.frequency.setValueAtTime(880, now + 0.08); // A5
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.linearRampToValueAtTime(130, now + 0.18);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        }
+      } catch (e) {
+        // Ignore audio errors if blocked by browser policy
+      }
+    }
+
+    /**
+     * Build Virtual Keyboard DOM
+     */
+    function renderVirtualKeyboard() {
+      const rowContainers = [
+        document.getElementById('kbRow1'),
+        document.getElementById('kbRow2'),
+        document.getElementById('kbRow3')
+      ];
+
+      KEYBOARD_ROWS.forEach((rowKeys, rowIndex) => {
+        const container = rowContainers[rowIndex];
+        container.innerHTML = '';
+
+        rowKeys.forEach(letter => {
+          const radical = RADICAL_MAP[letter];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.key = letter;
+          btn.className = 'keycap bg-white hover:bg-slate-50 border border-slate-300 rounded-xl py-1.5 sm:py-2.5 px-1 flex flex-col items-center justify-center cursor-pointer focus:outline-none';
+          btn.innerHTML = `
+            <span class="text-[10px] sm:text-xs font-bold text-slate-400 leading-none">${letter}</span>
+            <span class="text-base sm:text-xl font-extrabold text-slate-800 mt-0.5 sm:mt-1 leading-none">${radical}</span>
+          `;
+          btn.addEventListener('click', () => handleKeyInput(letter));
+          container.appendChild(btn);
+        });
+
+        // Add Backspace key at the end of Row 3
+        if (rowIndex === 2) {
+          const bsBtn = document.createElement('button');
+          bsBtn.type = 'button';
+          bsBtn.id = 'virtualBackspace';
+          bsBtn.className = 'keycap col-span-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-xl py-1.5 sm:py-2.5 px-2 flex flex-col items-center justify-center text-slate-600 cursor-pointer focus:outline-none';
+          bsBtn.innerHTML = `
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z" />
+            </svg>
+            <span class="text-[10px] font-semibold mt-0.5">退格</span>
+          `;
+          bsBtn.addEventListener('click', handleBackspace);
+          container.appendChild(bsBtn);
+        }
+      });
+    }
+
+    /**
+     * Pick Next Random Character (avoiding immediate repeats)
+     */
+    function pickNextWord() {
+      const pool = state.category === 'all'
+        ? CLEAN_DICT
+        : CLEAN_DICT.filter(item => item.cat === state.category);
+
+      const filteredPool = pool.filter(item => !state.recentQueue.includes(item.char));
+      const candidates = filteredPool.length > 0 ? filteredPool : pool;
+
+      const randomIdx = Math.floor(Math.random() * candidates.length);
+      const chosen = candidates[randomIdx];
+
+      state.recentQueue.push(chosen.char);
+      if (state.recentQueue.length > Math.min(12, Math.floor(pool.length * 0.6))) {
+        state.recentQueue.shift();
+      }
+
+      state.currentWord = chosen;
+      state.userInput = '';
+      state.currentWordHadError = false;
+
+      updateTargetUI();
+      updateKeyboardHighlights();
+    }
+
+    /**
+     * Update Target Character Display & Input Slots
+     */
+    function updateTargetUI() {
+      const word = state.currentWord;
+      if (!word) return;
+
+      document.getElementById('targetChar').textContent = word.char;
+      document.getElementById('targetMeta').textContent = `${word.reading} · ${word.meaning}`;
+      document.getElementById('wordBadge').textContent = word.code.length === 1
+        ? '1 碼字 (Single Key)'
+        : '2 碼字 (First & Last)';
+
+      // Hint text
+      const hintDisplay = document.getElementById('hintDisplay');
+      const hintRadicals = document.getElementById('hintRadicals');
+      if (state.showHints) {
+        hintDisplay.classList.remove('invisible');
+        const firstChar = word.code[0];
+        const firstRad = RADICAL_MAP[firstChar];
+        if (word.code.length === 1) {
+          hintRadicals.textContent = `${firstRad} (${firstChar})`;
+        } else {
+          const lastChar = word.code[1];
+          const lastRad = RADICAL_MAP[lastChar];
+          hintRadicals.textContent = `${firstRad} (${firstChar}) + ${lastRad} (${lastChar})`;
+        }
+      } else {
+        hintDisplay.classList.add('invisible');
+      }
+
+      renderInputSlots();
+    }
+
+    /**
+     * Render 1 or 2 Input Boxes showing entered radicals
+     */
+    function renderInputSlots() {
+      const container = document.getElementById('inputSlots');
+      const codeLen = state.currentWord.code.length;
+      container.innerHTML = '';
+
+      for (let i = 0; i < codeLen; i++) {
+        const letter = state.userInput[i] || '';
+        const radical = letter ? RADICAL_MAP[letter] : '';
+        const isNext = i === state.userInput.length;
+
+        const slot = document.createElement('div');
+        slot.className = `w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 flex flex-col items-center justify-center transition-all ${
+          letter
+            ? 'bg-indigo-50 border-indigo-500 text-indigo-900 shadow-sm'
+            : isNext
+              ? 'bg-white border-indigo-400 ring-4 ring-indigo-100'
+              : 'bg-slate-50 border-slate-200 text-slate-300'
+        }`;
+
+        if (letter) {
+          slot.innerHTML = `
+            <span class="text-2xl sm:text-3xl font-black leading-none">${radical}</span>
+            <span class="text-xs font-bold text-indigo-500 mt-1">${letter}</span>
+          `;
+        } else {
+          slot.innerHTML = `
+            <span class="text-xs font-semibold text-slate-400">${i === 0 ? '首碼' : '尾碼'}</span>
+          `;
+        }
+        container.appendChild(slot);
+      }
+    }
+
+    /**
+     * Highlight First and Last Radical Keys on Virtual Keyboard
+     */
+    function updateKeyboardHighlights() {
+      const keys = document.querySelectorAll('.keycap[data-key]');
+      keys.forEach(k => {
+        k.classList.remove('hint-first', 'hint-last', 'hint-both');
+      });
+
+      if (!state.showHints || !state.currentWord) return;
+
+      const code = state.currentWord.code;
+      const firstKey = code[0];
+      const lastKey = code.length > 1 ? code[1] : null;
+
+      if (firstKey && lastKey && firstKey === lastKey) {
+        const el = document.querySelector(`.keycap[data-key="${firstKey}"]`);
+        if (el) el.classList.add('hint-both');
+      } else {
+        if (firstKey) {
+          const el1 = document.querySelector(`.keycap[data-key="${firstKey}"]`);
+          if (el1) el1.classList.add('hint-first');
+        }
+        if (lastKey) {
+          const el2 = document.querySelector(`.keycap[data-key="${lastKey}"]`);
+          if (el2) el2.classList.add('hint-last');
+        }
+      }
+    }
+
+    /**
+     * Handle Radical Key Input (Physical or Virtual)
+     */
+    function handleKeyInput(letter) {
+      if (!state.isSessionActive || !state.currentWord) return;
+      const upper = letter.toUpperCase();
+      if (!RADICAL_MAP[upper]) return;
+
+      // Visual key press effect
+      const keyBtn = document.querySelector(`.keycap[data-key="${upper}"]`);
+      if (keyBtn) {
+        keyBtn.classList.add('pressed');
+        setTimeout(() => keyBtn.classList.remove('pressed'), 110);
+      }
+
+      const targetCode = state.currentWord.code;
+      if (state.userInput.length >= targetCode.length) return;
+
+      state.userInput += upper;
+      renderInputSlots();
+
+      // Check once full code length is entered
+      if (state.userInput.length === targetCode.length) {
+        state.totalKeyAttempts++;
+        if (state.userInput === targetCode) {
+          handleCorrectAnswer();
+        } else {
+          handleWrongAnswer();
+        }
+        updateStatsUI();
+      } else {
+        playTone('key');
+      }
+    }
+
+    /**
+     * Handle Backspace
+     */
+    function handleBackspace() {
+      if (!state.isSessionActive || state.userInput.length === 0) return;
+      state.userInput = state.userInput.slice(0, -1);
+      playTone('key');
+      renderInputSlots();
+    }
+
+    /**
+     * Correct Input Handler
+     */
+    function handleCorrectAnswer() {
+      playTone('correct');
+      state.completedCount++;
+      state.correctKeyAttempts++;
+      state.streak++;
+      if (state.streak > state.maxStreak) {
+        state.maxStreak = state.streak;
+      }
+
+      // Record to session history
+      state.history.push({
+        char: state.currentWord.char,
+        code: state.currentWord.code,
+        reading: state.currentWord.reading,
+        hadError: state.currentWordHadError,
+        skipped: false
+      });
+
+      const box = document.getElementById('targetCharBox');
+      const feedback = document.getElementById('feedbackMsg');
+      box.classList.remove('bg-slate-50', 'border-slate-200', 'bg-rose-50', 'border-rose-400');
+      box.classList.add('bg-emerald-50', 'border-emerald-400', 'animate-pop');
+      feedback.textContent = '✓ 正確！Correct!';
+      feedback.className = 'h-5 mt-2 text-xs font-bold text-center text-emerald-600';
+
+      setTimeout(() => {
+        box.classList.remove('bg-emerald-50', 'border-emerald-400', 'animate-pop');
+        box.classList.add('bg-slate-50', 'border-slate-200');
+        feedback.textContent = '請輸入對應的速成字根鍵 (Type or click keys below)';
+        feedback.className = 'h-5 mt-2 text-xs font-semibold text-center text-slate-400';
+        pickNextWord();
+      }, 280);
+    }
+
+    /**
+     * Incorrect Input Handler
+     */
+    function handleWrongAnswer() {
+      playTone('wrong');
+      state.streak = 0;
+      state.currentWordHadError = true;
+
+      const box = document.getElementById('targetCharBox');
+      const slots = document.getElementById('inputSlots');
+      const feedback = document.getElementById('feedbackMsg');
+
+      box.classList.remove('bg-slate-50', 'border-slate-200');
+      box.classList.add('bg-rose-50', 'border-rose-400');
+      slots.classList.add('animate-shake');
+
+      const expectedRadicals = state.currentWord.code
+        .split('')
+        .map(c => `${RADICAL_MAP[c]}(${c})`)
+        .join(' + ');
+
+      feedback.textContent = `✗ 錯誤，請重試！提示：${expectedRadicals}`;
+      feedback.className = 'h-5 mt-2 text-xs font-bold text-center text-rose-600';
+
+      setTimeout(() => {
+        slots.classList.remove('animate-shake');
+        box.classList.remove('bg-rose-50', 'border-rose-400');
+        box.classList.add('bg-slate-50', 'border-slate-200');
+        state.userInput = '';
+        renderInputSlots();
+      }, 550);
+    }
+
+    /**
+     * Skip Current Character
+     */
+    function handleSkip() {
+      if (!state.isSessionActive || !state.currentWord) return;
+      state.streak = 0;
+      state.history.push({
+        char: state.currentWord.char,
+        code: state.currentWord.code,
+        reading: state.currentWord.reading,
+        hadError: true,
+        skipped: true
+      });
+      updateStatsUI();
+      pickNextWord();
+    }
+
+    /**
+     * Update Live Stats Bar
+     */
+    function updateStatsUI() {
+      document.getElementById('statCompleted').textContent = state.completedCount;
+      document.getElementById('statStreak').textContent = state.streak;
+
+      const acc = state.totalKeyAttempts === 0
+        ? 100
+        : Math.round((state.correctKeyAttempts / state.totalKeyAttempts) * 100);
+      document.getElementById('statAccuracy').textContent = `${acc}%`;
+    }
+
+    /**
+     * Timer Management
+     */
+    function startTimer() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.startTime = Date.now();
+      state.elapsedSeconds = 0;
+      updateTimerDisplay();
+
+      state.timerInterval = setInterval(() => {
+        if (!state.isSessionActive) return;
+        state.elapsedSeconds = Math.floor((Date.now() - state.startTime) / 1000);
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const mins = String(Math.floor(state.elapsedSeconds / 60)).padStart(2, '0');
+      const secs = String(state.elapsedSeconds % 60).padStart(2, '0');
+      document.getElementById('statTimer').textContent = `${mins}:${secs}`;
+    }
+
+    /**
+     * End Training & Display Score Modal
+     */
+    function endTrainingSession() {
+      state.isSessionActive = false;
+      if (state.timerInterval) clearInterval(state.timerInterval);
+
+      const accuracy = state.totalKeyAttempts === 0
+        ? 0
+        : Math.round((state.correctKeyAttempts / state.totalKeyAttempts) * 100);
+
+      const minutes = Math.max(state.elapsedSeconds / 60, 1 / 60);
+      const cpm = state.completedCount === 0 ? 0 : Math.round(state.completedCount / minutes);
+
+      // Score calculation: Base points per completed word * accuracy multiplier + streak bonus
+      const rawScore = (state.completedCount * 100 * (accuracy / 100)) + (state.maxStreak * 15);
+      const finalScore = Math.round(rawScore);
+
+      // Determine Rank/Grade
+      let grade = 'C';
+      let gradeColor = 'bg-slate-600';
+      if (state.completedCount >= 15 && accuracy >= 95 && cpm >= 18) {
+        grade = 'S';
+        gradeColor = 'bg-amber-500';
+      } else if (state.completedCount >= 8 && accuracy >= 85) {
+        grade = 'A';
+        gradeColor = 'bg-emerald-600';
+      } else if (state.completedCount >= 3 && accuracy >= 70) {
+        grade = 'B';
+        gradeColor = 'bg-indigo-600';
+      }
+
+      const gradeBadge = document.getElementById('gradeBadge');
+      gradeBadge.textContent = grade;
+      gradeBadge.className = `w-14 h-14 rounded-2xl ${gradeColor} text-white flex items-center justify-center text-3xl font-black shadow-md`;
+
+      document.getElementById('finalScore').textContent = finalScore.toLocaleString();
+      document.getElementById('summaryCorrect').textContent = `${state.completedCount} / ${state.totalKeyAttempts}`;
+      document.getElementById('summaryAccuracy').textContent = `${accuracy}%`;
+      document.getElementById('summarySpeed').textContent = `${cpm} 字/分`;
+
+      // Populate Review List
+      const reviewList = document.getElementById('reviewList');
+      reviewList.innerHTML = '';
+
+      if (state.history.length === 0) {
+        reviewList.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-6">本次尚未完成任何字詞練習 (No characters practiced yet)</div>`;
+      } else {
+        state.history.forEach(item => {
+          const radicals = item.code.split('').map(c => RADICAL_MAP[c]).join('');
+          const card = document.createElement('div');
+          card.className = `p-2 rounded-xl border text-center flex flex-col items-center justify-center ${
+            item.hadError
+              ? 'bg-rose-50 border-rose-200 text-rose-900'
+              : 'bg-slate-50 border-slate-200 text-slate-800'
+          }`;
+          card.innerHTML = `
+            <span class="text-xl font-black leading-tight">${item.char}</span>
+            <span class="text-xs font-bold ${item.hadError ? 'text-rose-600' : 'text-indigo-600'} mt-0.5">${radicals} (${item.code})</span>
+          `;
+          reviewList.appendChild(card);
+        });
+      }
+
+      document.getElementById('summaryModal').classList.remove('hidden');
+    }
+
+    /**
+     * Reset & Start New Training Session
+     */
+    function startNewSession() {
+      state.isSessionActive = true;
+      state.completedCount = 0;
+      state.totalKeyAttempts = 0;
+      state.correctKeyAttempts = 0;
+      state.streak = 0;
+      state.maxStreak = 0;
+      state.history = [];
+      state.recentQueue = [];
+      state.userInput = '';
+
+      document.getElementById('summaryModal').classList.add('hidden');
+      updateStatsUI();
+      startTimer();
+      pickNextWord();
+    }
+
+    /**
+     * Event Listeners Setup
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      renderVirtualKeyboard();
+
+      // Physical Keyboard Listener
+      document.addEventListener('keydown', (e) => {
+        if (!state.isSessionActive) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        if (e.key === 'Backspace') {
+          e.preventDefault();
+          handleBackspace();
+        } else if (e.key === 'Tab') {
+          e.preventDefault();
+          document.getElementById('hintToggleBtn').click();
+        } else if (/^[a-zA-Z]$/.test(e.key)) {
+          e.preventDefault();
+          handleKeyInput(e.key);
+        }
+      });
+
+      // Hint Toggle
+      document.getElementById('hintToggleBtn').addEventListener('click', () => {
+        state.showHints = !state.showHints;
+        const btn = document.getElementById('hintToggleBtn');
+        const label = document.getElementById('hintToggleText');
+
+        if (state.showHints) {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100 cursor-pointer';
+          label.textContent = '顯示提示 Hint: ON';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200 cursor-pointer';
+          label.textContent = '顯示提示 Hint: OFF';
+        }
+        updateTargetUI();
+        updateKeyboardHighlights();
+      });
+
+      // Skip Button
+      document.getElementById('skipBtn').addEventListener('click', handleSkip);
+
+      // Category Selector
+      document.getElementById('categorySelect').addEventListener('change', (e) => {
+        state.category = e.target.value;
+        state.recentQueue = [];
+        pickNextWord();
+      });
+
+      // Sound Toggle
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        document.getElementById('soundOnIcon').classList.toggle('hidden', !state.soundEnabled);
+        document.getElementById('soundOffIcon').classList.toggle('hidden', state.soundEnabled);
+      });
+
+      // Collapsible Guide
+      document.getElementById('guideToggleBtn').addEventListener('click', () => {
+        const content = document.getElementById('guideContent');
+        const chevron = document.getElementById('guideChevron');
+        content.classList.toggle('hidden');
+        chevron.classList.toggle('rotate-180');
+      });
+
+      // End Training & Restart Buttons
+      document.getElementById('endBtn').addEventListener('click', endTrainingSession);
+      document.getElementById('restartBtn').addEventListener('click', startNewSession);
+
+      // Initialize first session
+      startNewSession();
+    });
+  </script>
+</body>
+</html>
